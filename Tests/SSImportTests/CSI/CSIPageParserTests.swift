@@ -70,6 +70,27 @@ struct CSIPageParserFixtureTests {
     #expect(withQuotes.venue == "CAMPO SPORTIVO COMUNALE \"FANTASIA ROSSI\" Via Fittizia. 22 - 00200 FANTASIA XX")
   }
 
+  @Test("rows with a change notice or nothing in place of the score are scheduled")
+  func noScoreCellRows() throws {
+    let expected = [
+      // Away, field changed.
+      FetchedFixture(
+        date: day("2026-11-28"), time: clock("16:00"), isHome: false, opponentName: "US Esempio Due 2016",
+        opponentLogoURL: logo("90000003"), round: 9, status: .scheduled, statusText: "",
+        venue: "CAMPO NUOVO ESEMPIO Via Nuova 5 - 00500 NUOVA XX"),
+      // Home, field and time changed: the row already shows the new time.
+      FetchedFixture(
+        date: day("2026-12-05"), time: clock("10:30"), isHome: true, opponentName: "ASD Esempio Uno",
+        opponentLogoURL: logo("90000002"), round: 10, status: .scheduled, statusText: "", venue: venueOne),
+      // Away, neither a score cell nor a notice.
+      FetchedFixture(
+        date: day("2026-12-12"), time: clock("15:00"), isHome: false, opponentName: "Polisportiva Esempio Tre",
+        opponentLogoURL: logo("90000004"), round: 11, status: .scheduled, statusText: "",
+        venue: "Oratorio Fittizio Via Inventata 3 - 00300 INVENTATA XX"),
+    ]
+    #expect(parse(try csiFixture("girone-variation")) == .fixtures(expected))
+  }
+
   @Test("a page with matches but none of ours")
   func noOurs() throws {
     #expect(parse(try csiFixture("girone-no-ours")) == .sourceProblem(.noFixturesOfOurs))
@@ -214,11 +235,12 @@ struct CSIPageParserSmallPageTests {
     #expect(list[0].score == nil)
   }
 
-  @Test("a row without a score cell needs review")
+  @Test("a row without a score cell is a match to be played")
   func noScoreCell() {
     let row = csiRow().replacingOccurrences(of: "js-gg-pt", with: "other")
     let list = fixtures(one(row))
-    #expect(list[0].status == nil)
+    #expect(list[0].status == .scheduled)
+    #expect(list[0].score == nil)
     #expect(list[0].statusText == "")
   }
 

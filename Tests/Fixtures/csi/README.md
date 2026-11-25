@@ -12,4 +12,5 @@ These HTML files are **sanitised, hand-built** samples of a CSI Live "girone" pa
 |---|---|
 | `girone-sample.html` | 8 matches (P999A1 to P999A8): ours at home played (3-1), ours away played (0-4), ours at home not played, ours away not played, plus matches without us (a draw, a forfeit-style score in red, not played). One opponent has the CSI placeholder shield instead of a logo. |
 | `girone-no-ours.html` | Same structure, 4 matches, none involving Sergnanese. |
+| `girone-variation.html` | 3 matches of ours without a score cell: a "Variazione di campo" notice, a "Variazione di campo e orario" notice, and nothing in its place. |
 | `girone-no-table.html` | Page without any match row (calendar empty message). |

@@ -142,6 +142,8 @@ private struct PageReader {
     var timeText: String
     var home: Side
     var away: Side
+    /// `false` when CSI shows no score cell, e.g. a notice of a changed field or time in its place.
+    var hasScoreCell: Bool
     var scoreText: String
     var goals: (home: String, away: String)?
     var tooltip: String
@@ -167,7 +169,9 @@ private struct PageReader {
       dateText = collapse(try element.select("div.d-flex.flex-column").first()?.select("span").first()?.text() ?? "")
       timeText = try element.select("span.js-gg-min").first()?.text() ?? ""
       tooltip = try element.attr("data-bs-title")
-      if let cell = try element.select("div.js-gg-pt").first() {
+      let scoreCell = try element.select("div.js-gg-pt").first()
+      hasScoreCell = scoreCell != nil
+      if let cell = scoreCell {
         scoreText = collapse(try cell.text())
         let values = cell.children().array().filter { $0.tagName() == "span" }
         if values.count == 2 {
@@ -183,7 +187,10 @@ private struct PageReader {
     let theirs = isHome ? row.away : row.home
     var status: MatchStatus?
     var score: Score?
-    if let goals = row.goals {
+    if !row.hasScoreCell {
+      // A match without a score is still to be played, whatever notice the page shows instead.
+      status = .scheduled
+    } else if let goals = row.goals {
       if let home = Self.goalCount(goals.home), let away = Self.goalCount(goals.away) {
         status = .played
         score = isHome ? Score(us: home, them: away) : Score(us: away, them: home)
