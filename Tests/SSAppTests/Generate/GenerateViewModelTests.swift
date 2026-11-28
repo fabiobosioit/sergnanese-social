@@ -160,10 +160,9 @@ struct GenerateViewModelTests {
     #expect(model.results.count < total)
     #expect(model.run == .cancelled(produced: 1))
     #expect(probe.finished == 1)
-    // The record of the finished image is stored; no more arrive afterwards.
-    let stored = try app.services.renders.list(from: nil, to: nil)
-    let newOnes = stored.filter { record in model.results.contains { $0.id == record.id } }
-    #expect(newOnes.count == 1)
+    // The finished image waits for "Archivia"; no record arrives afterwards.
+    #expect(try storedResults(model, app).isEmpty)
+    #expect(model.canArchiveAll)
     #expect(model.canGenerate)
   }
 
@@ -190,6 +189,50 @@ struct GenerateViewModelTests {
     await model.regenerate([target.id])
     #expect(model.results.first?.id != target.id)
     #expect(model.results.count == count)
+  }
+
+  // MARK: Archive
+
+  /// The records in Archivio that belong to the results on screen.
+  func storedResults(_ model: GenerateViewModel, _ app: AppModel) throws -> [RenderRecord] {
+    try app.services.renders.list(from: nil, to: nil).filter { record in
+      model.results.contains { $0.id == record.id }
+    }
+  }
+
+  @Test func generatingLeavesTheArchiveUnchanged() async throws {
+    let (model, app) = try makeModel()
+    let before = try app.services.renders.list(from: nil, to: nil)
+    await model.generate()
+    #expect(!model.results.isEmpty)
+    #expect(try app.services.renders.list(from: nil, to: nil) == before)
+    #expect(model.canArchiveAll)
+  }
+
+  @Test func archivingCopiesOneImageThenTheRest() async throws {
+    let (model, app) = try makeModel()
+    await model.generate()
+    let first = try #require(model.results.first)
+    model.archive([first.id])
+    #expect(try storedResults(model, app) == [first.record])
+    #expect(!model.canArchive([first.id]))
+    #expect(model.canArchiveAll)
+    model.archiveAll()
+    model.archiveAll()
+    #expect(try storedResults(model, app).count == model.results.count)
+    #expect(!model.canArchiveAll)
+  }
+
+  @Test func regeneratedImageIsNotArchived() async throws {
+    let (model, app) = try makeModel()
+    await model.generate()
+    model.archiveAll()
+    let target = try #require(model.results.first)
+    let count = try app.services.renders.list(from: nil, to: nil).count
+    await model.regenerate([target.id])
+    let fresh = try #require(model.results.first)
+    #expect(model.canArchive([fresh.id]))
+    #expect(try app.services.renders.list(from: nil, to: nil).count == count)
   }
 
   @Test func recapSelectionHoldsEveryCheckedMatch() throws {

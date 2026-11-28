@@ -58,6 +58,8 @@ final class GenerateViewModel {
   private(set) var run: GenerateRun = .idle
   /// Results of the last run, in arrival order.
   private(set) var results: [RenderedImage] = []
+  /// Results the user has copied to Archivio. Every other result is only a PNG in the images folder.
+  private(set) var archivedIDs: Set<EntityID> = []
   /// Images that failed in the last run (file name and reason).
   private(set) var failures: [String] = []
   var errorMessage: String?
@@ -94,6 +96,7 @@ final class GenerateViewModel {
       checkedMatchIDs = Set(defaults.selections.flatMap(\.matchIDs))
       load = .loaded
       results = []
+      archivedIDs = []
       failures = []
       run = .idle
       updatePlan()
@@ -207,6 +210,7 @@ final class GenerateViewModel {
   func generate() async {
     guard canGenerate else { return }
     results = []
+    archivedIDs = []
     failures = []
     run = .running(done: 0, total: totalImages)
     var produced = 0
@@ -219,6 +223,7 @@ final class GenerateViewModel {
           progress(0, total)
         case .imageDone(let image, let index, let total):
           produced += 1
+          removeFromArchive(image)
           results.append(image)
           run = .running(done: index, total: total)
           progress(index, total)
@@ -245,7 +250,11 @@ final class GenerateViewModel {
 
   var galleryImages: [GalleryImage] {
     let names = Dictionary(uniqueKeysWithValues: templates.map { ($0.id, $0.manifest.name) })
-    return results.map { Self.galleryImage($0, templateNames: names) }
+    return results.map { result in
+      var image = Self.galleryImage(result, templateNames: names)
+      if archivedIDs.contains(result.id) { image.subtitle = GenerateStrings.archived(image.subtitle ?? "") }
+      return image
+    }
   }
 
   static func galleryImage(_ image: RenderedImage, templateNames: [String: String]) -> GalleryImage {
@@ -269,7 +278,8 @@ final class GenerateViewModel {
       guard let index = results.firstIndex(where: { $0.id == id }) else { continue }
       do {
         let record = results[index].record
-        let fresh = try await regenerateRecord(record, services: services)
+        let fresh = try await regenerateRecord(
+          record, services: services, known: results.map(\.record), onImage: removeFromArchive)
         if isMultiPageRecap(record, services: services) {
           // Every page of the recap was rendered again: they replace the whole old set.
           results.removeAll { isSameRecapSet(record, $0.record) && $0.id != record.id }
@@ -282,6 +292,42 @@ final class GenerateViewModel {
       } catch {
         errorMessage = Self.message(for: error, fallback: GenerateStrings.renderFailed)
       }
+    }
+  }
+
+  // MARK: Archive
+
+  /// `true` when at least one of these results is not in Archivio yet.
+  func canArchive(_ ids: [String]) -> Bool {
+    results.contains { ids.contains($0.id) && !archivedIDs.contains($0.id) }
+  }
+
+  var canArchiveAll: Bool { !run.isRunning && canArchive(results.map(\.id)) }
+
+  /// Copies these results to Archivio. Results already there are left alone.
+  func archive(_ ids: [String]) {
+    for result in results where ids.contains(result.id) && !archivedIDs.contains(result.id) {
+      do {
+        try services.renders.insert(result.record)
+        archivedIDs.insert(result.id)
+      } catch {
+        errorMessage = Self.message(for: error, fallback: GenerateStrings.archiveFailed)
+      }
+    }
+  }
+
+  func archiveAll() {
+    archive(results.map(\.id))
+  }
+
+  /// The render service stores a record for every image it makes. Genera removes it at once (the PNG
+  /// stays on disk), so an image reaches Archivio only through `archive(_:)`.
+  private func removeFromArchive(_ image: RenderedImage) {
+    do {
+      try services.renders.delete(id: image.id)
+    } catch {
+      archivedIDs.insert(image.id)  // the record is still there
+      errorMessage = Self.message(for: error, fallback: GenerateStrings.renderFailed)
     }
   }
 

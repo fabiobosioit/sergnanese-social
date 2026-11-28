@@ -239,6 +239,10 @@ public struct GenerateView: View {
           let ids = targets.map(\.id)
           Task { await model.regenerate(ids) }
         }
+        Button(GenerateStrings.archive, systemImage: "archivebox") {
+          model.archive(targets.map(\.id))
+        }
+        .disabled(!model.canArchive(targets.map(\.id)))
       }
     }
   }
@@ -284,6 +288,11 @@ public struct GenerateView: View {
         .disabled(model.results.isEmpty)
         .help(GenerateStrings.shareAll)
       }
+    }
+    ToolbarItem(placement: .primaryAction) {
+      Button(GenerateStrings.archiveAll, systemImage: "archivebox") { model.archiveAll() }
+        .disabled(!model.canArchiveAll)
+        .help(GenerateStrings.archiveAllHelp)
     }
     ToolbarItem(placement: .primaryAction) {
       Button(GenerateStrings.generate, systemImage: "wand.and.stars") { model.startGenerating() }

@@ -74,6 +74,11 @@ Una barra di avanzamento mostra `Immagine 4 di 12`. Puoi annullare con **Annulla
 Al termine compare la sezione **Risultato** con le immagini create. Se qualcuna non è riuscita, l'app lo dice
 e puoi premere **Rigenera** su quella immagine.
 
+Le immagini generate qui sono salvate nella cartella delle immagini ma **non** vanno in Archivio da sole.
+Per copiarle premi **Archivia tutte** nella barra degli strumenti, oppure scegli **Archivia** dal menu
+che compare col tasto destro sulle immagini selezionate. Fallo prima di cambiare sezione o weekend:
+l'elenco del **Risultato** si svuota.
+
 ### 5. Controlla il risultato
 
 Clicca un'immagine e premi **Spazio** (oppure **Invio**, o ⌘Y) per aprire l'**Anteprima rapida**, un pannello con l'immagine ingrandita.

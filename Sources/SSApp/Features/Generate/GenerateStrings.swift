@@ -78,6 +78,13 @@ enum GenerateStrings {
   static let regenerate = "Rigenera"
   static func pageLabel(_ index: Int, _ total: Int) -> String { "Pagina \(index) di \(total)" }
 
+  // Archive
+  static let archive = "Archivia"
+  static let archiveAll = "Archivia tutte"
+  static let archiveAllHelp = "Copia in Archivio tutte le immagini generate"
+  static func archived(_ subtitle: String) -> String { "\(subtitle) · In archivio" }
+  static let archiveFailed = "Non è stato possibile copiare l'immagine in Archivio."
+
   // Errors
   static let loadFailedTitle = "Impossibile caricare il weekend"
   static let retry = "Riprova"

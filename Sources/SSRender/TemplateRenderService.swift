@@ -84,6 +84,8 @@ public final class TemplateRenderService: RenderService {
       let index = offset + 1
       do {
         let (png, warnings) = try await renderImage(item)
+        // Cancelled while rendering: nobody would receive this image, so it is not saved.
+        if Task.isCancelled { return }
         let record = try save(png, item: item, warnings: warnings, output: output)
         try renders.insert(record)
         produced += 1
