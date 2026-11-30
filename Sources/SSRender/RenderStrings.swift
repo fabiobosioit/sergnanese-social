@@ -75,7 +75,7 @@ enum RenderStrings {
   static let matchCancelled = "La partita è annullata."
 
   // List titles
-  static let titleOneDay = "Oggi in campo"
+  static let titleOneDay = "Weekend in campo"
   static let titleManyDays = "Weekend in campo"
   static let recapTitle = "Risultati"
   static let recapTitleWeekend = "Risultati del weekend"
